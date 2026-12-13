@@ -27,7 +27,6 @@ function RosePetalRain() {
 function PeacockMark() {
   return <div className="peacock-mark" aria-hidden="true"><span className="feather f1" /><span className="feather f2" /><span className="feather f3" /><span className="feather f4" /><span className="feather f5" /><span className="peacock-body">♧</span></div>;
 }
-
 function ScratchReveal() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const scratching = useRef(false);
@@ -158,6 +157,7 @@ function ScratchReveal() {
 
 export default function Home() {
   const [opened, setOpened] = useState(false);
+  const [isOpening, setIsOpening] = useState(false);
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
   const [guestName, setGuestName] = useState("");
   const [attendance, setAttendance] = useState("Joyfully accepts");
@@ -193,14 +193,74 @@ export default function Home() {
       <RosePetalRain />
       <div className={`envelope-screen ${opened ? "envelope-gone" : ""}`} aria-hidden={opened}>
         <div className="envelope-stars" />
+
         <p lang="sa" className="font-deva text-xl text-gold-deep md:text-2xl ">॥ श्री गणेशाय नमः ॥</p>
         <div className="envelope-topline">A WEDDING INVITATION</div>
-        <button className="envelope" onClick={() => setOpened(true)} aria-label="Open wedding invitation">
-          <div className="envelope-flap" />
-          <div className="envelope-seal"><span>Y <i>&</i> Y</span><small>WITH LOVE</small></div>
-          <div className="envelope-name">Yash <i>&</i> Yashvi</div>
-          <div className="envelope-date">07 · 12 · 2027</div>
-        </button>
+        <div
+          className={`envelope ${isOpening ? "is-opening" : ""}`}
+          role="button"
+          tabIndex={0}
+          aria-label="Open wedding invitation"
+          onClick={() => {
+            if (!isOpening) setIsOpening(true);
+          }}
+          onKeyDown={(e) => {
+            if ((e.key === "Enter" || e.key === " ") && !isOpening) {
+              e.preventDefault();
+              setIsOpening(true);
+            }
+          }}
+        >
+          {/* Card hidden inside envelope */}
+          <div
+            className="invite-card"
+            onAnimationEnd={(e) => {
+              if (e.animationName === "smooth-card-reveal") {
+                setOpened(true);
+              }
+            }}
+          >
+            <div className="invite-card-inner">
+              <p className="card-ganesh">|| Shri Ganeshaya Namah ||</p>
+
+              <span className="card-small-title">
+                THE WEDDING INVITATION
+              </span>
+
+              <div className="card-ornament">✦</div>
+
+              <h2>Yash <i>&amp;</i> Yashvi</h2>
+
+              <div className="card-divider">❧</div>
+
+              <p className="card-date">07 · 12 · 2027</p>
+
+              <span className="card-blessing">
+                WITH LOVE & BLESSINGS
+              </span>
+            </div>
+          </div>
+
+          {/* Envelope opening flap */}
+          <div className="envelope-flap" >
+            <div className="envelope-flap-shape" />
+
+
+            {/* Front folded pocket is created with CSS */}
+            <div className="envelope-seal">
+              <span>Y <i>&amp;</i> Y</span>
+              <small>WITH LOVE</small>
+            </div>
+          </div>
+
+          <div className="envelope-name">
+            Yash <i>&amp;</i> Yashvi
+          </div>
+
+          <div className="envelope-date">
+            07 · 12 · 2027
+          </div>
+        </div>
         <p className="tap-note">TOUCH TO OPEN YOUR INVITATION <span>✦</span></p>
         <div className="envelope-bottom">MADE WITH LOVE · DECEMBER 2027</div>
       </div>
@@ -235,7 +295,16 @@ export default function Home() {
         <section className="hero-section" id="home">
           <div className="hero-sparkle sparkle-a">✧</div><div className="hero-sparkle sparkle-b">✦</div>
           <div className="hero-content">
-            <p className="eyebrow"><span /> WITH THE BLESSINGS OF OUR FAMILIES <span /></p>
+            <div className="ganesh-intro-logo">
+              <Image
+                src="/images/ganesh-logo1.png"
+                alt="Lord Ganesha"
+                width={240}
+                height={145}
+                priority
+              />
+            </div>
+            {/* <p className="eyebrow"><span /> WITH THE BLESSINGS OF OUR FAMILIES <span /></p> */}
             <p lang="sa" className="font-deva text-xl text-gold-deep md:text-2xl ">॥ श्री गणेशाय नमः ॥</p>
             <p className="hero-subtitle" >
               With the divine blessings of Lord Ganesha and the love of our families, we joyfully invite you to celebrate the wedding of
