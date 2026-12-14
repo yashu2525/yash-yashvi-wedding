@@ -2101,3 +2101,428 @@ a {
     letter-spacing: 1.5px;
   }
 }
+
+
+/* ===============================
+   WEDDING EVENTS — LUXURY TIMELINE
+================================ */
+
+.wedding-events {
+  --event-wine: #641b32;
+  --event-wine-dark: #3c101f;
+  --event-gold: #c9a45d;
+  --event-gold-light: #ead7a0;
+  --event-ivory: #fffaf0;
+  --event-text: #4b2930;
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 100px 24px 85px;
+  color: var(--event-ivory);
+  background:
+    radial-gradient(ellipse at 50% 15%, rgba(153, 54, 78, 0.32), transparent 45%),
+    linear-gradient(145deg, #501528, #711d36 48%, #4a1428);
+}
+
+.wedding-events__pattern {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.13;
+  background-image:
+    linear-gradient(45deg, transparent 48%, #d7b66e 49%, transparent 50%),
+    linear-gradient(-45deg, transparent 48%, #d7b66e 49%, transparent 50%);
+  background-size: 44px 44px;
+  mask-image: linear-gradient(to bottom, black, transparent 95%);
+}
+
+.wedding-events__inner {
+  position: relative;
+  max-width: 850px;
+  margin: 0 auto;
+}
+
+.wedding-events__header {
+  text-align: center;
+  margin-bottom: 65px;
+}
+
+/* Existing PeacockMark component */
+.wedding-events__header .peacock-mark {
+  margin: 0 auto 24px;
+  transform: scale(1.15);
+  transform-origin: center;
+}
+
+.wedding-events__script {
+  margin: 0 0 8px;
+  color: var(--event-gold-light);
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-style: italic;
+  font-size: clamp(30px, 4vw, 43px);
+}
+
+.wedding-events__header h2 {
+  margin: 0;
+  color: #fff8e9;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: clamp(36px, 6vw, 62px);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  text-shadow: 0 4px 22px rgba(0, 0, 0, 0.22);
+}
+
+.wedding-events__ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  margin: 26px auto;
+  color: var(--event-gold);
+}
+
+.wedding-events__ornament span {
+  width: 90px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--event-gold));
+}
+
+.wedding-events__ornament span:last-child {
+  transform: rotate(180deg);
+}
+
+.wedding-events__ornament b {
+  font-size: 20px;
+  font-weight: 400;
+}
+
+.wedding-events__intro {
+  max-width: 540px;
+  margin: 0 auto;
+  color: rgba(255, 244, 226, 0.78);
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(19px, 2.5vw, 25px);
+  font-style: italic;
+  line-height: 1.6;
+}
+
+/* Day capsule */
+.wedding-events__day {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 35px;
+}
+
+.wedding-events__day span {
+  display: inline-block;
+  max-width: 100%;
+  padding: 13px 25px;
+  border: 1px solid rgba(218, 181, 99, 0.75);
+  border-radius: 50px;
+  background: rgba(50, 10, 23, 0.35);
+  color: #f2d895;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.19em;
+  line-height: 1.7;
+  text-align: center;
+}
+
+.wedding-events__day--second {
+  margin-top: 70px;
+}
+
+/* Timeline */
+.wedding-events__timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 35px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.wedding-events__timeline::before {
+  content: "";
+  position: absolute;
+  top: 35px;
+  bottom: 35px;
+  left: 30px;
+  width: 1px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(218, 181, 99, 0.75) 10%,
+    rgba(218, 181, 99, 0.75) 90%,
+    transparent
+  );
+}
+
+.wedding-event {
+  position: relative;
+  padding-left: 75px;
+}
+
+.wedding-event__timeline-icon {
+  position: absolute;
+  z-index: 2;
+  top: 28px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 61px;
+  height: 61px;
+  border: 2px solid #d9b65f;
+  border-radius: 50%;
+  background: #641b32;
+  color: #f3d993;
+  box-shadow:
+    0 0 0 5px rgba(201, 164, 93, 0.1),
+    inset 0 0 0 3px rgba(255, 231, 168, 0.12);
+  font-size: 25px;
+}
+
+/* Ivory invitation card */
+.wedding-event__card {
+  position: relative;
+  overflow: hidden;
+  padding: 34px 35px 30px;
+  border: 1px solid #e4d39e;
+  border-radius: 30px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(233, 213, 151, 0.16), transparent 100px),
+    linear-gradient(145deg, #fffdf7, #fff7e8);
+  color: var(--event-text);
+  box-shadow:
+    0 20px 50px rgba(25, 5, 12, 0.2),
+    inset 0 0 0 5px rgba(198, 164, 89, 0.1);
+}
+
+.wedding-event__card::before {
+  content: "❧";
+  position: absolute;
+  top: 4px;
+  right: 15px;
+  color: rgba(190, 158, 82, 0.25);
+  font-family: Georgia, serif;
+  font-size: 58px;
+  line-height: 1;
+  transform: rotate(35deg);
+  pointer-events: none;
+}
+
+.wedding-event__time {
+  display: block;
+  margin-bottom: 9px;
+  color: #98752f;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+}
+
+.wedding-event__card h3 {
+  position: relative;
+  margin: 0 0 12px;
+  color: #681b35;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: clamp(25px, 3.8vw, 37px);
+  font-weight: 600;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.wedding-event__description {
+  margin: 0 0 25px;
+  color: #806c68;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 21px;
+  font-style: italic;
+  line-height: 1.55;
+}
+
+.wedding-event__meta {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin: 17px 0;
+}
+
+.wedding-event__meta-icon {
+  flex: 0 0 36px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #f5edcf;
+  color: #99752e;
+  font-size: 17px;
+}
+
+.wedding-event__meta p {
+  margin: 4px 0 0;
+  color: #49373a;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.wedding-event__meta p span {
+  color: #8d7a70;
+}
+
+.wedding-event__venue strong,
+.wedding-event__venue small {
+  display: block;
+}
+
+.wedding-event__venue strong {
+  color: #6b1d36;
+  font-weight: 700;
+}
+
+.wedding-event__venue small {
+  margin-top: 2px;
+  color: #75615d;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* Directions button */
+.wedding-event__directions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  margin-top: 26px;
+  padding: 14px 20px;
+  border: 1px solid rgba(237, 205, 132, 0.7);
+  border-radius: 50px;
+  background: linear-gradient(135deg, #7b203d, #59152d);
+  color: #fff5dc;
+  box-shadow: 0 8px 18px rgba(99, 26, 51, 0.16);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-decoration: none;
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    background 0.25s ease;
+}
+
+.wedding-event__directions:hover {
+  transform: translateY(-3px);
+  background: linear-gradient(135deg, #92294b, #681b35);
+  box-shadow: 0 13px 25px rgba(99, 26, 51, 0.23);
+}
+
+.wedding-events__footer {
+  margin: 75px 0 0;
+  color: #e6c982;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  line-height: 2;
+  text-align: center;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .wedding-events {
+    padding: 70px 15px 65px;
+  }
+
+  .wedding-events__header {
+    margin-bottom: 45px;
+  }
+
+  .wedding-events__header .peacock-mark {
+    transform: scale(0.85);
+    margin-bottom: 12px;
+  }
+
+  .wedding-events__day {
+    margin-bottom: 27px;
+  }
+
+  .wedding-events__day span {
+    padding: 11px 15px;
+    font-size: 9px;
+    letter-spacing: 0.13em;
+  }
+
+  .wedding-events__day--second {
+    margin-top: 52px;
+  }
+
+  .wedding-events__timeline {
+    gap: 28px;
+  }
+
+  .wedding-events__timeline::before {
+    left: 19px;
+  }
+
+  .wedding-event {
+    padding-left: 49px;
+  }
+
+  .wedding-event__timeline-icon {
+    top: 20px;
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+  }
+
+  .wedding-event__card {
+    padding: 26px 19px 22px;
+    border-radius: 23px;
+  }
+
+  .wedding-event__description {
+    font-size: 19px;
+  }
+
+  .wedding-event__meta {
+    gap: 10px;
+    margin: 14px 0;
+  }
+
+  .wedding-event__meta-icon {
+    flex-basis: 31px;
+    width: 31px;
+    height: 31px;
+    font-size: 14px;
+  }
+
+  .wedding-event__meta p {
+    font-size: 14px;
+  }
+
+  .wedding-event__venue small {
+    font-size: 13px;
+  }
+
+  .wedding-event__directions {
+    min-height: 50px;
+    padding: 12px;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+  }
+
+  .wedding-events__footer {
+    margin-top: 55px;
+    font-size: 9px;
+    letter-spacing: 0.16em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wedding-event__directions {
+    transition: none;
+  }
+}
