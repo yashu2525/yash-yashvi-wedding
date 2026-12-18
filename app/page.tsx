@@ -1,9 +1,74 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from "react";
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+} from "react";
+import {
+  WEDDING_DATE,
+  SHORT_DATE,
+  COUPLE_PHOTO,
+  COUPLE_PHOTO_ALT,
+  BRIDE,
+  GROOM,
+  DAYS,
+  COUNT_LABELS,
+  UI_TEXT,
+  type Lang,
+  type Bi,
+} from "./webdata";
 
-const WEDDING_DATE = new Date("2027-12-07T00:00:00+05:30");
+/* =========================================================
+   SMALL COMPONENTS
+========================================================= */
+function Icon({ name }: { name: "calendar" | "dress" | "pin" | "arrow" }) {
+  const props = {
+    width: 18,
+    height: 18,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.6,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+  };
+
+  switch (name) {
+    case "calendar":
+      return (
+        <svg {...props}>
+          <rect x="3.5" y="5" width="17" height="15" rx="2" />
+          <path d="M3.5 10h17M8 3v4M16 3v4" />
+        </svg>
+      );
+    case "dress":
+      return (
+        <svg {...props}>
+          <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
+          <path d="M19 16v4M17 18h4" />
+        </svg>
+      );
+    case "pin":
+      return (
+        <svg {...props}>
+          <path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" />
+          <circle cx="12" cy="10" r="2.4" />
+        </svg>
+      );
+    default:
+      return (
+        <svg {...props}>
+          <path d="M7 17L17 7M9 7h8v8" />
+        </svg>
+      );
+  }
+}
+
 function RosePetalRain() {
   const petals = Array.from({ length: 24 }, (_, i) => i);
 
@@ -24,12 +89,25 @@ function RosePetalRain() {
     </div>
   );
 }
+
 function PeacockMark() {
-  return <div className="peacock-mark" aria-hidden="true"><span className="feather f1" /><span className="feather f2" /><span className="feather f3" /><span className="feather f4" /><span className="feather f5" /><span className="peacock-body">♧</span></div>;
+  return (
+    <div className="peacock-mark" aria-hidden="true">
+      <span className="feather f1" />
+      <span className="feather f2" />
+      <span className="feather f3" />
+      <span className="feather f4" />
+      <span className="feather f5" />
+      <span className="peacock-body">♧</span>
+    </div>
+  );
 }
-function ScratchReveal() {
+
+function ScratchReveal({ buttonLabel }: { buttonLabel: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const scratching = useRef(false);
+  const last = useRef<{ x: number; y: number } | null>(null);
+  const moves = useRef(0);
   const [revealed, setRevealed] = useState(false);
 
   useEffect(() => {
@@ -49,23 +127,16 @@ function ScratchReveal() {
     const w = rect.width;
     const h = rect.height;
 
-    const arch = new Path2D();
-
-    arch.rect(0, 0, w, h);
-    arch.closePath();
-
     const gradient = ctx.createLinearGradient(0, 0, w, h);
     gradient.addColorStop(0, "#f5dfaa");
     gradient.addColorStop(0.5, "#c99b4e");
     gradient.addColorStop(1, "#f4d99b");
 
     ctx.fillStyle = gradient;
-    ctx.fill(arch);
-
-    ctx.save();
-    ctx.clip(arch);
+    ctx.fillRect(0, 0, w, h);
 
     ctx.strokeStyle = "rgba(255,255,255,.3)";
+    ctx.lineWidth = 1;
     for (let x = -h; x < w + h; x += 19) {
       ctx.beginPath();
       ctx.moveTo(x, 0);
@@ -81,11 +152,9 @@ function ScratchReveal() {
     ctx.font = "italic 38px Georgia";
     ctx.fillText("the Couple", w / 2, h * 0.57);
 
-    ctx.restore();
-
     ctx.strokeStyle = "#fff0c0";
     ctx.lineWidth = 3;
-    ctx.stroke(arch);
+    ctx.strokeRect(0, 0, w, h);
   }, []);
 
   const scratch = (e: PointerEvent<HTMLCanvasElement>) => {
@@ -96,12 +165,25 @@ function ScratchReveal() {
     if (!canvas || !ctx) return;
 
     const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const from = last.current ?? { x, y };
 
+    // Line (not just dots) so fast swipes don't leave gaps
     ctx.globalCompositeOperation = "destination-out";
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 50;
     ctx.beginPath();
-    ctx.arc(e.clientX - rect.left, e.clientY - rect.top, 25, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(x, y);
+    ctx.stroke();
     ctx.globalCompositeOperation = "source-over";
+    last.current = { x, y };
+
+    // Check coverage only every few moves (getImageData is heavy on phones)
+    moves.current += 1;
+    if (moves.current % 6 !== 0) return;
 
     const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
     let cleared = 0;
@@ -118,13 +200,19 @@ function ScratchReveal() {
     }
   };
 
+  const stop = () => {
+    scratching.current = false;
+    last.current = null;
+  };
+
   return (
     <div className="scratch-reveal">
       <Image
-        src="/images/yash.webp"
-        alt="Yash"
+        src={COUPLE_PHOTO}
+        alt={COUPLE_PHOTO_ALT}
         fill
         priority
+        sizes="(max-width: 800px) 90vw, 390px"
         className="scratch-photo"
       />
 
@@ -133,12 +221,13 @@ function ScratchReveal() {
         className={`scratch-canvas ${revealed ? "scratch-done" : ""}`}
         onPointerDown={(e) => {
           scratching.current = true;
+          last.current = null;
           e.currentTarget.setPointerCapture(e.pointerId);
           scratch(e);
         }}
         onPointerMove={scratch}
-        onPointerUp={() => (scratching.current = false)}
-        onPointerCancel={() => (scratching.current = false)}
+        onPointerUp={stop}
+        onPointerCancel={stop}
       />
 
       {!revealed && (
@@ -147,26 +236,30 @@ function ScratchReveal() {
           onClick={() => setRevealed(true)}
           type="button"
         >
-          ✧ TAP TO REVEAL INSTEAD
+          ✧ {buttonLabel}
         </button>
       )}
     </div>
   );
 }
 
-
+/* =========================================================
+   PAGE
+========================================================= */
 export default function Home() {
   const [opened, setOpened] = useState(false);
   const [isOpening, setIsOpening] = useState(false);
-  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-  const [guestName, setGuestName] = useState("");
-  const [attendance, setAttendance] = useState("Joyfully accepts");
-  const [rsvpSent, setRsvpSent] = useState(false);
-  const [language, setLanguage] = useState<"en" | "gu">("en");
+  const [timeLeft, setTimeLeft] = useState({
+    days: 0,
+    hours: 0,
+    minutes: 0,
+    seconds: 0,
+  });
+  const [language, setLanguage] = useState<Lang>("en");
 
-  const t = (en: string, gu: string) =>
-    language === "en" ? en : gu;
+  const t = (text: Bi) => text[language];
 
+  // Countdown
   useEffect(() => {
     const update = () => {
       const diff = Math.max(0, WEDDING_DATE.getTime() - Date.now());
@@ -182,32 +275,49 @@ export default function Home() {
     return () => window.clearInterval(timer);
   }, []);
 
-  const submitRsvp = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!guestName.trim()) return;
-    setRsvpSent(true);
+  // Envelope open thay tya sudhi background scroll band
+  useEffect(() => {
+    document.body.style.overflow = opened ? "" : "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [opened]);
+
+  // Screen reader / font mate html lang
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
+  const openEnvelope = () => {
+    if (!isOpening) setIsOpening(true);
   };
 
   return (
-    <main className="site-shell">
+    <main className={`site-shell ${language === "gu" ? "lang-gu" : ""}`}>
       <RosePetalRain />
-      <div className={`envelope-screen ${opened ? "envelope-gone" : ""}`} aria-hidden={opened}>
+
+      {/* ================= ENVELOPE ================= */}
+      <div
+        className={`envelope-screen ${opened ? "envelope-gone" : ""}`}
+        aria-hidden={opened}
+      >
         <div className="envelope-stars" />
 
-        <p lang="sa" className="font-deva text-xl text-gold-deep md:text-2xl ">॥ श्री गणेशाय नमः ॥</p>
-        <div className="envelope-topline">A WEDDING INVITATION</div>
+        <p lang="sa" className="mantra mantra--light">
+          ॥ श्री गणेशाय नमः ॥
+        </p>
+        <div className="envelope-topline">{t(UI_TEXT.text02)}</div>
+
         <div
           className={`envelope ${isOpening ? "is-opening" : ""}`}
           role="button"
           tabIndex={0}
           aria-label="Open wedding invitation"
-          onClick={() => {
-            if (!isOpening) setIsOpening(true);
-          }}
+          onClick={openEnvelope}
           onKeyDown={(e) => {
-            if ((e.key === "Enter" || e.key === " ") && !isOpening) {
+            if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
-              setIsOpening(true);
+              openEnvelope();
             }
           }}
         >
@@ -216,74 +326,75 @@ export default function Home() {
             className="invite-card"
             onAnimationEnd={(e) => {
               if (e.animationName === "smooth-card-reveal") {
-                setOpened(true);
+                // thodi vaar card dekhay pachi site khule
+                window.setTimeout(() => setOpened(true), 700);
               }
             }}
           >
             <div className="invite-card-inner">
               <p className="card-ganesh">|| Shri Ganeshaya Namah ||</p>
-
-              <span className="card-small-title">
-                THE WEDDING INVITATION
-              </span>
-
+              <span className="card-small-title">THE WEDDING INVITATION</span>
               <div className="card-ornament">✦</div>
-
-              <h2>Yash <i>&amp;</i> Yashvi</h2>
-
+              <h2>
+                {BRIDE.name.en} <i>&amp;</i> {GROOM.name.en}
+              </h2>
               <div className="card-divider">❧</div>
-
-              <p className="card-date">07 · 12 · 2027</p>
-
-              <span className="card-blessing">
-                WITH LOVE & BLESSINGS
-              </span>
+              <p className="card-date">{SHORT_DATE}</p>
+              <span className="card-blessing">WITH LOVE &amp; BLESSINGS</span>
             </div>
           </div>
 
-          {/* Envelope opening flap */}
-          <div className="envelope-flap" >
+          {/* Opening flap */}
+          <div className="envelope-flap">
             <div className="envelope-flap-shape" />
-
-
-            {/* Front folded pocket is created with CSS */}
             <div className="envelope-seal">
-              <span>Y <i>&amp;</i> Y</span>
+              <span>
+                {BRIDE.initial} <i>&amp;</i> {GROOM.initial}
+              </span>
               <small>WITH LOVE</small>
             </div>
           </div>
 
           <div className="envelope-name">
-            Yash <i>&amp;</i> Yashvi
+            {BRIDE.name.en} <i>&amp;</i> {GROOM.name.en}
           </div>
-
-          <div className="envelope-date">
-            07 · 12 · 2027
-          </div>
+          <div className="envelope-date">{SHORT_DATE}</div>
         </div>
-        <p className="tap-note">TOUCH TO OPEN YOUR INVITATION <span>✦</span></p>
-        <div className="envelope-bottom">MADE WITH LOVE · DECEMBER 2027</div>
+
+        <p className="tap-note">
+          {t(UI_TEXT.text03)} <span>✦</span>
+        </p>
+        <div className="envelope-bottom">MADE WITH LOVE · JANUARY 2027</div>
       </div>
 
+      {/* ================= SITE ================= */}
       <div className={`invitation-site ${opened ? "site-visible" : ""}`}>
         <header className="site-header">
-          <a className="brand" href="#home">Y <i>&</i> Y</a>
-          <nav><a href="#story">OUR STORY</a><a href="#events">THE CELEBRATION</a><a href="#gallery">GALLERY</a><a href="#rsvp">RSVP</a></nav>
-          <div className="header-right">
-            <span className="header-date">
-              {t("07 DECEMBER 2027", "૦૭ ડિસેમ્બર ૨૦૨૭")}
-            </span>
+          <a className="brand" href="#home">
+            {BRIDE.initial} <i>&amp;</i> {GROOM.initial}
+          </a>
 
-            <div className="language-switch">
+          <nav>
+            <a href="#invitation">{t(UI_TEXT.text04)}</a>
+            <a href="#events">{t(UI_TEXT.text05)}</a>
+          </nav>
+
+          <div className="header-right">
+            <span className="header-date">{t(UI_TEXT.text06)}</span>
+
+            <div className="language-switch" role="group" aria-label="Language">
               <button
+                type="button"
                 className={language === "en" ? "active" : ""}
+                aria-pressed={language === "en"}
                 onClick={() => setLanguage("en")}
               >
                 EN
               </button>
-
               <button
+                type="button"
                 className={language === "gu" ? "active" : ""}
+                aria-pressed={language === "gu"}
                 onClick={() => setLanguage("gu")}
               >
                 ગુજરાતી
@@ -292,8 +403,11 @@ export default function Home() {
           </div>
         </header>
 
+        {/* ---------- HERO ---------- */}
         <section className="hero-section" id="home">
-          <div className="hero-sparkle sparkle-a">✧</div><div className="hero-sparkle sparkle-b">✦</div>
+          <div className="hero-sparkle sparkle-a">✧</div>
+          <div className="hero-sparkle sparkle-b">✦</div>
+
           <div className="hero-content">
             <div className="ganesh-intro-logo">
               <Image
@@ -304,74 +418,115 @@ export default function Home() {
                 priority
               />
             </div>
-            {/* <p className="eyebrow"><span /> WITH THE BLESSINGS OF OUR FAMILIES <span /></p> */}
-            <p lang="sa" className="font-deva text-xl text-gold-deep md:text-2xl ">॥ श्री गणेशाय नमः ॥</p>
-            <p className="hero-subtitle" >
-              With the divine blessings of Lord Ganesha and the love of our families, we joyfully invite you to celebrate the wedding of
+
+            <p lang="sa" className="mantra">
+              ॥ श्री गणेशाय नमः ॥
             </p>
+
+            <p className="hero-subtitle">{t(UI_TEXT.text07)}</p>
+
             <div className="couple-names">
-              {/* Bride */}
               <div className="couple-name-block couple-name-block--bride">
-                <p className="couple-name">Dhruvi</p>
+                <p className="couple-name">{t(BRIDE.name)}</p>
                 <p className="couple-parent-label">
-                  Daughter of
-                  <span className="couple-parent-name">
-                    Vanitaben &amp; Nileshbhai
-                  </span>
+                  {t(UI_TEXT.text08)}
+                  <span className="couple-parent-name">{t(BRIDE.parents)}</span>
                 </p>
               </div>
 
-              {/* Ampersand */}
               <span className="couple-ampersand" aria-hidden="true">
                 &amp;
               </span>
 
-              {/* Groom */}
               <div className="couple-name-block couple-name-block--groom">
-                <p className="couple-name">Nikunj</p>
+                <p className="couple-name">{t(GROOM.name)}</p>
                 <p className="couple-parent-label">
-                  Son of
-                  <span className="couple-parent-name">
-                    Taramatiben &amp; Dharmendrabhai
-                  </span>
+                  {t(UI_TEXT.text09)}
+                  <span className="couple-parent-name">{t(GROOM.parents)}</span>
                 </p>
               </div>
             </div>
-            <p className="hero-subtitle">Two hearts. One beautiful journey.<br />A lifetime of love begins here.</p>
-            <div className="hero-date"><span>MONDAY</span><b>07</b><span>DECEMBER<br />2027</span></div>
-            <a className="outline-link" href="#invitation">DISCOVER OUR INVITATION <span>↓</span></a>
+
+            <p className="hero-subtitle">
+              {t(UI_TEXT.text10)}
+              <br />
+              {t(UI_TEXT.text11)}
+            </p>
+
+            <div className="hero-date">
+              <span>{t(UI_TEXT.text12)}</span>
+              <b>29</b>
+              <span>
+                {t(UI_TEXT.text13)}
+                <br />
+                {t(UI_TEXT.text14)}
+              </span>
+            </div>
+
+            <a className="outline-link" href="#invitation">
+              {t(UI_TEXT.text15)} <span>↓</span>
+            </a>
           </div>
 
           <div className="hero-portrait-wrap">
             <div className="portrait-ornament">✧</div>
 
             <div className="portrait-frame portrait-frame--scratch">
-              <ScratchReveal />
+              <ScratchReveal buttonLabel={t(UI_TEXT.text16)} />
             </div>
 
-            <p className="portrait-caption">
-              THE BEGINNING OF FOREVER
-            </p>
+            <p className="portrait-caption">{t(UI_TEXT.text17)}</p>
           </div>
 
-          <div className="hero-bottom-note">SCROLL TO EXPLORE <span>↓</span></div>
+          <div className="hero-bottom-note">
+            {t(UI_TEXT.text18)} <span>↓</span>
+          </div>
         </section>
 
+        {/* ---------- WELCOME + COUNTDOWN ---------- */}
         <section className="welcome-section" id="invitation">
           <div className="side-flower">❀</div>
           <div className="section-ornament">✦　✧　✦</div>
-          <p className="eyebrow dark">A JOYOUS CELEBRATION AWAITS</p>
-          <h2>With hearts full of joy,<br /><em>we invite you</em></h2>
-          <p className="welcome-copy">Together with our families, we invite you to join us as we celebrate love, laughter, and the beginning of our forever. Your blessings and presence will make our day truly unforgettable.</p>
-          <div className="gold-divider"><span>❧</span></div>
-          <p className="count-label">THE COUNTDOWN TO OUR FOREVER</p>
-          <div className="countdown-grid">
-            {Object.entries(timeLeft).map(([label, value]) => <div className="count-cell" key={label}><strong>{String(value).padStart(2, "0")}</strong><span>{label}</span></div>)}
+
+          <p className="eyebrow dark">{t(UI_TEXT.text19)}</p>
+
+          <h2>
+            {t(UI_TEXT.text20)}
+            <br />
+            <em>{t(UI_TEXT.text21)}</em>
+          </h2>
+
+          <p className="welcome-copy">{t(UI_TEXT.text22)}</p>
+
+          <div className="gold-divider">
+            <span>❧</span>
           </div>
-          <p className="signature">With love & gratitude,<br /><strong>Yash & Yashvi</strong></p>
+
+          <p className="count-label">{t(UI_TEXT.text23)}</p>
+
+          <div className="countdown-grid">
+            {(Object.keys(COUNT_LABELS) as (keyof typeof COUNT_LABELS)[]).map(
+              (key) => (
+                <div className="count-cell" key={key}>
+                  <strong>{String(timeLeft[key]).padStart(2, "0")}</strong>
+                  <span>{t(COUNT_LABELS[key])}</span>
+                </div>
+              ),
+            )}
+          </div>
+
+          <p className="signature">
+            {t(UI_TEXT.text24)}
+            <br />
+            <strong>
+              {t(BRIDE.name)} &amp; {t(GROOM.name)}
+            </strong>
+          </p>
+
           <div className="side-flower right">❀</div>
         </section>
 
+        {/* ---------- EVENTS ---------- */}
         <section className="wedding-events" id="events">
           <div className="wedding-events__pattern" aria-hidden="true" />
 
@@ -379,8 +534,8 @@ export default function Home() {
             <header className="wedding-events__header">
               <PeacockMark />
 
-              <p className="wedding-events__script">Join us for</p>
-              <h2>Wedding Events</h2>
+              <p className="wedding-events__script">{t(UI_TEXT.text25)}</p>
+              <h2>{t(UI_TEXT.text26)}</h2>
 
               <div className="wedding-events__ornament">
                 <span />
@@ -388,245 +543,98 @@ export default function Home() {
                 <span />
               </div>
 
-              <p className="wedding-events__intro">
-                Two days of rituals, music and blessings in Viramgam.
-              </p>
+              <p className="wedding-events__intro">{t(UI_TEXT.text27)}</p>
             </header>
 
-            {/* DAY ONE */}
-            <div className="wedding-events__day">
-              <span>DAY ONE · THURSDAY, 28 JANUARY 2027</span>
-            </div>
-
-            <div className="wedding-events__timeline">
-              <article className="wedding-event">
-                <div className="wedding-event__timeline-icon">♙</div>
-
-                <div className="wedding-event__card">
-                  <span className="wedding-event__time">2:45 PM</span>
-                  <h3>Mandap Muhurat</h3>
-                  <p className="wedding-event__description">
-                    An auspicious Ganesh puja blesses the mandap as the wedding
-                    festivities begin.
-                  </p>
-
-                  <div className="wedding-event__meta">
-                    <span className="wedding-event__meta-icon">▦</span>
-                    <p>Thursday, 28 January 2027</p>
-                  </div>
-
-                  <div className="wedding-event__meta">
-                    <span className="wedding-event__meta-icon">◷</span>
-                    <p>2:45 PM onwards</p>
-                  </div>
-
-                  <div className="wedding-event__meta">
-                    <span className="wedding-event__meta-icon">♧</span>
-                    <p><span>Dress code · </span>Traditional Indian</p>
-                  </div>
-
-                  <div className="wedding-event__meta wedding-event__venue">
-                    <span className="wedding-event__meta-icon">⌖</span>
-                    <p>
-                      <strong>Om Bunglows</strong>
-                      <small>23, Om Bunglows, Opp. Navyug School, Viramgam</small>
-                    </p>
-                  </div>
-
-                  <a
-                    className="wedding-event__directions"
-                    href="https://maps.app.goo.gl/By1iuzFuZFrLtPrb6"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    ↗ &nbsp; GET DIRECTIONS
-                  </a>
+            {DAYS.map((day, dayIndex) => (
+              <Fragment key={day.label.en}>
+                <div
+                  className={`wedding-events__day ${
+                    dayIndex > 0 ? "wedding-events__day--second" : ""
+                  }`}
+                >
+                  <span>{t(day.label)}</span>
                 </div>
-              </article>
 
-              <article className="wedding-event">
-                <div className="wedding-event__timeline-icon">❋</div>
+                <div className="wedding-events__timeline">
+                  {day.events.map((ev) => (
+                    <article className="wedding-event" key={ev.title.en}>
+                      <div className="wedding-event__timeline-icon">
+                        {ev.icon}
+                      </div>
 
-                <div className="wedding-event__card">
-                  <span className="wedding-event__time">9:00 PM</span>
-                  <h3>Garba</h3>
-                  <p className="wedding-event__description">
-                    A joyous night of dhol, dandiya and swirling garba under the stars.
-                  </p>
+                      <div className="wedding-event__card">
+                        <span className="wedding-event__time">
+                          {t(ev.time)}
+                        </span>
+                        <h3>{t(ev.title)}</h3>
+                        <p className="wedding-event__description">
+                          {t(ev.desc)}
+                        </p>
 
-                  <div className="wedding-event__meta">
-                    <span className="wedding-event__meta-icon">▦</span>
-                    <p>Thursday, 28 January 2027</p>
-                  </div>
+                        <div className="wedding-event__meta">
+                          <span className="wedding-event__meta-icon">
+                            <Icon name="calendar" />
+                          </span>
+                          <p>{t(day.date)}</p>
+                        </div>
 
-                  <div className="wedding-event__meta">
-                    <span className="wedding-event__meta-icon">◷</span>
-                    <p>9:00 PM onwards</p>
-                  </div>
+                        <div className="wedding-event__meta">
+                          <span className="wedding-event__meta-icon">
+                            <Icon name="dress" />
+                          </span>
+                          <p>
+                            <span>{t(UI_TEXT.text28)} · </span>
+                            {t(ev.dress)}
+                          </p>
+                        </div>
 
-                  <div className="wedding-event__meta">
-                    <span className="wedding-event__meta-icon">♧</span>
-                    <p><span>Dress code · </span>Chaniya Choli &amp; Kediyu</p>
-                  </div>
+                        <div className="wedding-event__meta wedding-event__venue">
+                          <span className="wedding-event__meta-icon">
+                            <Icon name="pin" />
+                          </span>
+                          <p>
+                            <strong>{ev.venue}</strong>
+                            <small>{ev.address}</small>
+                          </p>
+                        </div>
 
-                  <div className="wedding-event__meta wedding-event__venue">
-                    <span className="wedding-event__meta-icon">⌖</span>
-                    <p>
-                      <strong>Kankuba Farmhouse Partyplot</strong>
-                      <small>Viramgam</small>
-                    </p>
-                  </div>
-
-                  <a
-                    className="wedding-event__directions"
-                    href="https://www.google.com/maps/search/?api=1&query=Kankuba+Farmhouse+Partyplot+Viramgam"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    ↗ &nbsp; GET DIRECTIONS
-                  </a>
+                        <a
+                          className="wedding-event__directions"
+                          href={ev.map}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          <Icon name="arrow" />
+                          <span>{t(UI_TEXT.text29)}</span>
+                        </a>
+                      </div>
+                    </article>
+                  ))}
                 </div>
-              </article>
-            </div>
+              </Fragment>
+            ))}
 
-            {/* DAY TWO */}
-            <div className="wedding-events__day wedding-events__day--second">
-              <span>DAY TWO · FRIDAY, 29 JANUARY 2027</span>
-            </div>
-
-            <div className="wedding-events__timeline">
-              <article className="wedding-event">
-                <div className="wedding-event__timeline-icon">♔</div>
-
-                <div className="wedding-event__card">
-                  <span className="wedding-event__time">10:00 AM</span>
-                  <h3>Mameru</h3>
-                  <p className="wedding-event__description">
-                    The bride’s maternal family arrives with gifts, sweets and
-                    heartfelt blessings.
-                  </p>
-
-                  <div className="wedding-event__meta">
-                    <span className="wedding-event__meta-icon">▦</span>
-                    <p>Friday, 29 January 2027</p>
-                  </div>
-
-                  <div className="wedding-event__meta">
-                    <span className="wedding-event__meta-icon">◷</span>
-                    <p>10:00 AM onwards</p>
-                  </div>
-
-                  <div className="wedding-event__meta">
-                    <span className="wedding-event__meta-icon">♧</span>
-                    <p><span>Dress code · </span>Traditional Indian</p>
-                  </div>
-
-                  <div className="wedding-event__meta wedding-event__venue">
-                    <span className="wedding-event__meta-icon">⌖</span>
-                    <p>
-                      <strong>Kankuba Farmhouse Partyplot</strong>
-                      <small>Viramgam</small>
-                    </p>
-                  </div>
-
-                  <a
-                    className="wedding-event__directions"
-                    href="https://www.google.com/maps/search/?api=1&query=Kankuba+Farmhouse+Partyplot+Viramgam"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    ↗ &nbsp; GET DIRECTIONS
-                  </a>
-                </div>
-              </article>
-
-              <article className="wedding-event">
-                <div className="wedding-event__timeline-icon">♧</div>
-
-                <div className="wedding-event__card">
-                  <span className="wedding-event__time">5:15 PM</span>
-                  <h3>Wedding Ceremony (Pheras)</h3>
-                  <p className="wedding-event__description">
-                    Dhruvi &amp; Nikunj take the seven sacred vows around the holy fire.
-                  </p>
-
-                  <div className="wedding-event__meta">
-                    <span className="wedding-event__meta-icon">▦</span>
-                    <p>Friday, 29 January 2027</p>
-                  </div>
-
-                  <div className="wedding-event__meta">
-                    <span className="wedding-event__meta-icon">◷</span>
-                    <p>5:15 PM onwards</p>
-                  </div>
-
-                  <div className="wedding-event__meta">
-                    <span className="wedding-event__meta-icon">♧</span>
-                    <p><span>Dress code · </span>Royal Traditional</p>
-                  </div>
-
-                  <div className="wedding-event__meta wedding-event__venue">
-                    <span className="wedding-event__meta-icon">⌖</span>
-                    <p>
-                      <strong>Kankuba Farmhouse Partyplot</strong>
-                      <small>Viramgam</small>
-                    </p>
-                  </div>
-
-                  <a
-                    className="wedding-event__directions"
-                    href="https://www.google.com/maps/search/?api=1&query=Kankuba+Farmhouse+Partyplot+Viramgam"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    ↗ &nbsp; GET DIRECTIONS
-                  </a>
-                </div>
-              </article>
-            </div>
-
-            <p className="wedding-events__footer">
-              YOUR PRESENCE WILL MAKE OUR CELEBRATION COMPLETE
-            </p>
+            <p className="wedding-events__footer">{t(UI_TEXT.text30)}</p>
           </div>
         </section>
 
-
-        {/* <section className="couple-section" id="story">
-          <div className="couple-heading"><p className="eyebrow dark">TWO SOULS, ONE DESTINY</p><h2>Meet the <em>couple</em></h2><p>Every love story is beautiful, but ours is our favourite.</p></div>
-          <div className="couple-cards">
-            <article className="person-card groom-card"><div className="person-photo"><Image src="/images/yash.webp" alt="Yash" fill sizes="(max-width: 760px) 80vw, 32vw" className="person-image" /></div><span className="person-role">THE GROOM</span><h3>Yash</h3><p>A heart ready for a lifetime of memories.</p></article>
-            <div className="ampersand">&</div>
-            <article className="person-card bride-card"><div className="bride-placeholder"><span>Y</span><small>HER PORTRAIT</small></div><span className="person-role">THE BRIDE</span><h3>Yashvi</h3><p>Her photograph will be added soon.</p></article>
+        {/* ---------- FOOTER ---------- */}
+        <footer className="site-footer">
+          <div className="footer-monogram">
+            {BRIDE.initial} <i>&amp;</i> {GROOM.initial}
           </div>
-          <div className="story-note"><span>❧</span><p>And so, two families come together<br />to celebrate a promise of forever.</p><span>❧</span></div>
-        </section> */}
+          <p>{t(UI_TEXT.text31)}</p>
+          <strong>
+            {t(BRIDE.name)} &amp; {t(GROOM.name)}
+          </strong>
+          <span>{SHORT_DATE}</span>
 
-
-        {/* <section className="events-section" id="events">
-          <div className="event-stars" />
-          <div className="event-heading"><p className="eyebrow light"><span /> SAVE THE DATE <span /></p><h2>The wedding<br /><em>celebration</em></h2><p>One special day, a lifetime of memories.</p></div>
-          <PeacockMark />
-          <div className="event-date-lockup"><span>MONDAY</span><strong>07</strong><span>DECEMBER<br />2027</span></div>
-          <div className="event-cards">
-            <article className="event-card"><span className="event-icon">✧</span><small>THE MAIN CELEBRATION</small><h3>Wedding Ceremony</h3><p>Join us as we begin our forever, surrounded by family, friends, and blessings.</p><span className="event-detail">TIME & VENUE TO BE ANNOUNCED</span></article>
-            <article className="event-card"><span className="event-icon">❀</span><small>LET'S CELEBRATE TOGETHER</small><h3>Wedding Festivities</h3><p>More joyful moments and celebrations with our loved ones.</p><span className="event-detail">FUNCTION DETAILS COMING SOON</span></article>
+          <div className="footer-credit">
+            <small>WEBSITE CRAFTED BY</small>
+            <b>Yashu</b>
           </div>
-          <p className="event-footer">YOUR PRESENCE IS OUR PRESENT</p>
-        </section> */}
-
-        {/* <section className="gallery-section" id="gallery">
-          <p className="eyebrow dark">A GLIMPSE OF US</p><h2>Moments to <em>treasure</em></h2>
-          <div className="gallery-grid"><div className="gallery-main"><Image src="/images/yash.webp" alt="Yash outdoors" fill sizes="(max-width: 760px) 90vw, 45vw" className="gallery-image" /><span>YASH</span></div><div className="gallery-placeholder"><div>Y <i>&</i> Y</div><p>OUR PHOTOS<br />COMING SOON</p></div></div>
-        </section> */}
-
-        {/* <section className="rsvp-section" id="rsvp">
-          <div className="rsvp-inner"><p className="eyebrow light">WE HOPE YOU CAN JOIN US</p><h2>Kindly <em>reply</em></h2><p className="rsvp-copy">Your presence will make our celebration complete. Let us know if you can join us.</p>
-            {rsvpSent ? <div className="rsvp-success"><span>✦</span><h3>Thank you, {guestName}!</h3><p>Your response has been noted in this demo invitation.</p></div> : <form className="rsvp-form" onSubmit={submitRsvp}><label htmlFor="guestName">YOUR NAME</label><input id="guestName" value={guestName} onChange={(e) => setGuestName(e.target.value)} placeholder="Enter your name" required /><label htmlFor="attendance">YOUR RESPONSE</label><select id="attendance" value={attendance} onChange={(e) => setAttendance(e.target.value)}><option>Joyfully accepts</option><option>Regretfully declines</option></select><button type="submit">SEND RESPONSE <span>↗</span></button></form>}
-          </div>
-        </section> */}
-
-        <footer className="site-footer"><div className="footer-monogram">Y <i>&</i> Y</div><p>ONE LOVE · ONE LIFE · FOREVER</p><strong>Yash & Yashvi</strong><span>07 · 12 · 2027</span></footer>
+        </footer>
       </div>
     </main>
   );
